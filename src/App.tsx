@@ -8,58 +8,49 @@ type Transaction = {
   amount: number;
 };
 
-
-
-
 type TransactionFilter = "all" | "income" | "expense";
 
 function isValidTransaction(transaction: unknown): transaction is Transaction {
-  if (
-    typeof transaction !== "object" || 
-    transaction === null
-  ) {
+  if (typeof transaction !== "object" || transaction === null) {
     return false;
   }
 
-
-return (
-  "id" in transaction && 
-  typeof transaction.id === "string" && 
-  "type" in transaction &&
-  (transaction.type === "income" ||
-    transaction.type === "expense") && 
+  return (
+    "id" in transaction &&
+    typeof transaction.id === "string" &&
+    "type" in transaction &&
+    (transaction.type === "income" || transaction.type === "expense") &&
     "amount" in transaction &&
     typeof transaction.amount === "number" &&
     Number.isSafeInteger(transaction.amount) &&
     transaction.amount > 0
-);
+  );
 }
 
 function App() {
   const [filter, setFilter] = useState<TransactionFilter>("all");
   const [balance, setBalance] = useState(() => {
-    try{
-    const savedBalance = localStorage.getItem("balance");
+    try {
+      const savedBalance = localStorage.getItem("balance");
 
-    if (savedBalance === null) {
+      if (savedBalance === null) {
+        return 125000;
+      }
+
+      const parsedBalance = Number(savedBalance);
+
+      if (
+        savedBalance.trim() !== "" &&
+        Number.isSafeInteger(parsedBalance) &&
+        parsedBalance >= 0
+      ) {
+        return parsedBalance;
+      }
+
+      return 125000;
+    } catch {
       return 125000;
     }
-
-    const parsedBalance = Number(savedBalance);
-
-    if (
-      savedBalance.trim() !== "" &&
-      Number.isSafeInteger(parsedBalance) &&
-      parsedBalance >= 0
-    ) {
-      return parsedBalance
-    }
-
-    return 125000;
-  } catch {
-    return 125000;
-  }
-
   });
   const [transactions, setTransactions] = useState<Transaction[]>(() => {
     try {
@@ -71,7 +62,10 @@ function App() {
 
       const parsedTransactions = JSON.parse(savedTransactions);
 
-      if (Array.isArray(parsedTransactions) && parsedTransactions.every(isValidTransaction)) {
+      if (
+        Array.isArray(parsedTransactions) &&
+        parsedTransactions.every(isValidTransaction)
+      ) {
         return parsedTransactions;
       }
 
@@ -86,11 +80,10 @@ function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("balance", String(balance))
+      localStorage.setItem("balance", String(balance));
     } catch (error) {
-      console.error("Ошибка сохранения баланса:", error)
+      console.error("Ошибка сохранения баланса:", error);
     }
-    
   }, [balance]);
 
   useEffect(() => {
@@ -103,7 +96,7 @@ function App() {
     }
 
     return transaction.type === filter;
-  })
+  });
 
   const numericAmount = Number(amount);
 
@@ -113,11 +106,31 @@ function App() {
     numericAmount > 0 &&
     Number.isSafeInteger(numericAmount);
 
+  const totalIncome = transactions
+    .filter((transaction) => transaction.type === "income")
+    .reduce((sum, transaction) => sum + transaction.amount, 0);
+
+  const totalExpense = transactions
+    .filter((transaction) => transaction.type === "expense")
+    .reduce((sum, transaction) => sum + transaction.amount, 0);
+
+  const netCashFlow = totalIncome - totalExpense;
+
+  const expensePercentage =
+    totalIncome > 0 ? Math.round((totalExpense / totalIncome) * 100) : 0;
+
+  const financialStatus =
+    netCashFlow > 0
+      ? "Доходы превышают расходы"
+      : netCashFlow < 0
+        ? "Расходы превышают доходы"
+        : "Доходы равны расходам";
+
   const cards = [
     { title: "Баланс", amount: balance },
-    { title: "Доходы", amount: 80000 },
-    { title: "Расходы", amount: 35000 },
-    { title: "Прибыль", amount: 45000 },
+    { title: "Доходы", amount: totalIncome },
+    { title: "Расходы", amount: totalExpense },
+    { title: "Чистый денежный поток", amount: netCashFlow },
     { title: "Инвестиции", amount: 200000 },
   ];
 
@@ -198,35 +211,75 @@ function App() {
         ))}
       </div>
 
+      <section className="financial-analytics">
+        <h2>Финансовая аналитика</h2>
+
+        <p>Доля расходов от доходов</p>
+
+        <h3>{totalIncome > 0 ? `${expensePercentage}%` : "Нет доходов"}</h3>
+
+        <div className="progress-track">
+          <div
+            className="progress-fill"
+            style={{
+              width: `${Math.min(expensePercentage, 100)}%`,
+              backgroundColor: totalExpense > totalIncome ? "#ef4444" : "#22c55e",
+            }}
+          />
+        </div>
+
+        <p
+          className="financial-status"
+          style={{
+            color:
+              netCashFlow > 0
+                ? "#22c55e"
+                : netCashFlow < 0
+                  ? "#ef4444"
+                  : "#94a3b8",
+          }}
+        >
+          {financialStatus}
+        </p>
+      </section>
+
       <section className="transaction-history">
         <h2>История операций</h2>
 
         <div className="transaction-filters">
-          <button className={filter === "all" ? "active" : ""} 
-          onClick={() => setFilter("all")}>
+          <button
+            className={filter === "all" ? "active" : ""}
+            onClick={() => setFilter("all")}
+          >
             Все
           </button>
 
-          <button className={filter === "income" ? "active" : ""} 
-          onClick={() => setFilter("income")}>
+          <button
+            className={filter === "income" ? "active" : ""}
+            onClick={() => setFilter("income")}
+          >
             Доходы
           </button>
 
-          <button className={filter === "expense" ? "active" : ""} 
-          onClick={() => setFilter("expense")}>
+          <button
+            className={filter === "expense" ? "active" : ""}
+            onClick={() => setFilter("expense")}
+          >
             Расходы
           </button>
         </div>
 
         <p className="transaction-count">
-          Показано опреаций: {filteredTransactions.length} из {transactions.length}
+          Показано опреаций: {filteredTransactions.length} из{" "}
+          {transactions.length}
         </p>
 
         {filteredTransactions.length === 0 && (
           <p className="empty-history">
             {transactions.length === 0
-            ? "Пока нет финансовых операций"
-            : "Нет операций по выбранному фильтру"}</p>
+              ? "Пока нет финансовых операций"
+              : "Нет операций по выбранному фильтру"}
+          </p>
         )}
 
         {filteredTransactions.map((transaction) => {
