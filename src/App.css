@@ -257,3 +257,44 @@ input[type="number"]:focus {
   font-size: 14px;
   margin-bottom: 16px;
 }
+
+.financial-analytics {
+  background: #1e293b;
+  padding: 24px;
+  border-radius: 16px;
+  margin-top: 24px;
+}
+
+.financial-analytics h2 {
+  color: #f1f5f9;
+  margin-bottom: 16px;
+}
+
+.financial-analytics p {
+  color: #94a3b8;
+}
+
+.financial-analytics h3 {
+  font-size: 32px;
+  color: #f1f5f9;
+  margin: 12px 0;
+}
+
+.progress-track {
+  height: 12px;
+  background: #334155;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.3s, background-color 0.3s;
+}
+
+.financial-analytics .financial-status {
+  margin-top: 16px;
+  font-size: 15px;
+  font-weight: 500;
+}
