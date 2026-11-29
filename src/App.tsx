@@ -2,13 +2,40 @@ import { useState, useEffect } from "react";
 import "./App.css";
 import BalanceCard from "./components/BalanceCard";
 
+type TransactionCategory =
+  | "food"
+  | "transport"
+  | "home"
+  | "entertainment"
+  | "salary"
+  | "other";
+
+const categoryLabels: Record<TransactionCategory, string> = {
+  food: "Продукты",
+  transport: "Транспорт",
+  home: "Жильё",
+  entertainment: "Жильё",
+  salary: "Зарплата",
+  other: "Другое",
+};
+
 type Transaction = {
   id: string;
   type: "income" | "expense";
   amount: number;
+  category?: TransactionCategory;
 };
 
 type TransactionFilter = "all" | "income" | "expense";
+
+function isValidCategory (
+  category: unknown
+): category is TransactionCategory {
+  return (
+    typeof category === "string" &&
+    Object.hasOwn(categoryLabels,category)
+  );
+}
 
 function isValidTransaction(transaction: unknown): transaction is Transaction {
   if (typeof transaction !== "object" || transaction === null) {
@@ -23,11 +50,16 @@ function isValidTransaction(transaction: unknown): transaction is Transaction {
     "amount" in transaction &&
     typeof transaction.amount === "number" &&
     Number.isSafeInteger(transaction.amount) &&
-    transaction.amount > 0
+    transaction.amount > 0 && 
+    (
+      !("category" in transaction) ||
+      isValidCategory(transaction.category)
+    )
   );
 }
 
 function App() {
+  const [category, setCategory] = useState<TransactionCategory>("other");
   const [filter, setFilter] = useState<TransactionFilter>("all");
   const [balance, setBalance] = useState(() => {
     try {
@@ -66,7 +98,12 @@ function App() {
         Array.isArray(parsedTransactions) &&
         parsedTransactions.every(isValidTransaction)
       ) {
-        return parsedTransactions;
+        return parsedTransactions
+        .filter(isValidTransaction)
+        .map((transaction) => ({
+          ...transaction,
+          category: transaction.category ?? "other"
+        }));
       }
 
       return [];
@@ -151,6 +188,24 @@ function App() {
         onChange={(e) => setAmount(e.target.value)}
       />
 
+      <label htmlFor="category" className="amount-label">
+        Категория операции
+      </label>
+
+      <select
+        id="category"
+        className="category-select"
+        value={category}
+        onChange={(e) => setCategory(e.target.value as TransactionCategory)}
+      >
+        <option value="other">Другое</option>
+        <option value="food">Продукты</option>
+        <option value="transport">Транспорт</option>
+        <option value="home">Жильё</option>
+        <option value="entertainment">Развлечения</option>
+        <option value="salary">Зарплата</option>
+      </select>
+
       <button
         className="btn btn-primary"
         disabled={!isValidAmount}
@@ -163,6 +218,7 @@ function App() {
               id: id,
               type: "income",
               amount: numericAmount,
+              category: category,
             },
             ...prevTransaction,
           ]);
@@ -190,6 +246,7 @@ function App() {
                 id: id,
                 type: "expense",
                 amount: sum,
+                category: category,
               },
               ...prevTransaction,
             ]);
@@ -223,7 +280,8 @@ function App() {
             className="progress-fill"
             style={{
               width: `${Math.min(expensePercentage, 100)}%`,
-              backgroundColor: totalExpense > totalIncome ? "#ef4444" : "#22c55e",
+              backgroundColor:
+                totalExpense > totalIncome ? "#ef4444" : "#22c55e",
             }}
           />
         </div>
@@ -287,7 +345,14 @@ function App() {
 
           return (
             <div className="transaction-item" key={transaction.id}>
-              <span>{isIncome ? "Пополнение" : "Списание"}</span>
+              <div className="transaction-info">
+                <span>{isIncome ? "Пополнение" : "Списание"}</span>
+
+                <span className="transaction-category">
+                  {categoryLabels[transaction.category ?? "other"]}
+                </span>
+              </div>
+
               <span className={isIncome ? "positive" : "negative"}>
                 {isIncome ? "+" : "-"}
                 {transaction.amount.toLocaleString("ru-RU")} ₽
