@@ -29,3 +29,34 @@ export function isValidTransaction(
     (!("category" in transaction) || isValidCategory(transaction.category))
   );
 }
+
+
+export function parseBalance(value: string): number {
+  const balance = Number(value);
+
+  if (
+    value.trim() === "" ||
+    !Number.isSafeInteger(balance) ||
+    balance < 0
+  ) {
+    throw new Error("Некорректный баланс");
+  }
+
+  return balance;
+}
+
+export function parseTransactions(value: string): Transaction[] {
+const transactions: unknown = JSON.parse(value);
+
+if (
+  !Array.isArray(transactions) ||
+  !transactions.every(isValidTransaction)
+) {
+  throw new Error("Некорректная история операций");
+}
+
+return transactions.map((transaction) => ({
+  ...transaction,
+  category: transaction.category ?? "other",
+}));
+}

@@ -1,5 +1,6 @@
+import { useLocalStorage } from "./hooks/useLocalStorage";
 import TransactionHistory from "./components/TransactionHistory";
-import { isValidTransaction } from "./utils/validation";
+import { parseTransactions, parseBalance } from "./utils/validation";
 import FinancialAnalytics from "./components/FinancialAnalytics";
 import TransactionForm from "./components/TransactionForm";
 
@@ -9,86 +10,37 @@ import type {
   TransactionFilter,
 } from "./types/transaction";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import "./App.css";
 import BalanceCard from "./components/BalanceCard";
 
 function App() {
   const [category, setCategory] = useState<TransactionCategory>("other");
   const [filter, setFilter] = useState<TransactionFilter>("all");
-  const [balance, setBalance] = useState(() => {
-    try {
-      const savedBalance = localStorage.getItem("balance");
-
-      if (savedBalance === null) {
-        return 125000;
-      }
-
-      const parsedBalance = Number(savedBalance);
-
-      if (
-        savedBalance.trim() !== "" &&
-        Number.isSafeInteger(parsedBalance) &&
-        parsedBalance >= 0
-      ) {
-        return parsedBalance;
-      }
-
-      return 125000;
-    } catch {
-      return 125000;
-    }
-  });
-  const [transactions, setTransactions] = useState<Transaction[]>(() => {
-    try {
-      const savedTransactions = localStorage.getItem("transactions");
-
-      if (savedTransactions === null) {
-        return [];
-      }
-
-      const parsedTransactions = JSON.parse(savedTransactions);
-
-      if (
-        Array.isArray(parsedTransactions) &&
-        parsedTransactions.every(isValidTransaction)
-      ) {
-        return parsedTransactions
-          .filter(isValidTransaction)
-          .map((transaction) => ({
-            ...transaction,
-            category: transaction.category ?? "other",
-          }));
-      }
-
-      return [];
-    } catch {
-      return [];
-    }
-  });
+  const [balance, setBalance] = useLocalStorage<number>(
+    "balance",
+    125000,
+    parseBalance,
+    String,
+  );
+  const [transactions, setTransactions] = useLocalStorage<Transaction[]>( 
+    "transactions",
+    [],
+    parseTransactions,
+    JSON.stringify
+  );
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("success");
 
-  useEffect(() => {
-    try {
-      localStorage.setItem("balance", String(balance));
-    } catch (error) {
-      console.error("Ошибка сохранения баланса:", error);
-    }
-  }, [balance]);
 
-  useEffect(() => {
-    localStorage.setItem("transactions", JSON.stringify(transactions));
-  }, [transactions]);
+const filteredTransactions = transactions.filter((transaction) => {
+  if (filter === "all") {
+    return true;
+  }
 
-  const filteredTransactions = transactions.filter((transaction) => {
-    if (filter === "all") {
-      return true;
-    }
-
-    return transaction.type === filter;
-  });
+  return transaction.type === filter;
+});
 
   const numericAmount = Number(amount);
 
@@ -118,47 +70,46 @@ function App() {
         ? "Расходы превышают доходы"
         : "Доходы равны расходам";
 
-        function handleIncome() {
-          if (!isValidAmount) return;
+  function handleIncome() {
+    if (!isValidAmount) return;
 
-          setBalance((prevBalance) => prevBalance + numericAmount);
+    setBalance((prevBalance) => prevBalance + numericAmount);
 
-          const id = crypto.randomUUID();
+    const id = crypto.randomUUID();
 
-          setTransactions((prevTransactions) => [
-            {
-              id,
-              type: "income",
-              amount: numericAmount,
-              category
-            },
-            ...prevTransactions
-          ]);
+    setTransactions((prevTransactions) => [
+      {
+        id,
+        type: "income",
+        amount: numericAmount,
+        category,
+      },
+      ...prevTransactions,
+    ]);
 
-          setMessage(`Баланс успешно пополнен на ${amount} ₽`);
-          setMessageType("success");
+    setMessage(`Баланс успешно пополнен на ${amount} ₽`);
+    setMessageType("success");
+  }
 
-        }
+  function handleExpense() {
+    if (!isValidAmount || numericAmount > balance) return;
+    setBalance((prevBalance) => prevBalance - numericAmount);
 
-        function handleExpense() {
-          if (!isValidAmount || numericAmount > balance) return;
-          setBalance((prevBalance) => prevBalance - numericAmount);
+    const id = crypto.randomUUID();
 
-          const id = crypto.randomUUID();
+    setTransactions((prevTransactions) => [
+      {
+        id,
+        type: "expense",
+        amount: numericAmount,
+        category,
+      },
+      ...prevTransactions,
+    ]);
 
-          setTransactions((prevTransactions) => [
-            {
-              id,
-              type: "expense",
-              amount: numericAmount,
-              category
-            },
-            ...prevTransactions
-          ]);
-
-          setMessage(`С баланса списано ${amount} ₽`);
-          setMessageType("expense");
-        }
+    setMessage(`С баланса списано ${amount} ₽`);
+    setMessageType("expense");
+  }
 
   const cards = [
     { title: "Баланс", amount: balance },
@@ -173,19 +124,19 @@ function App() {
       <h1>Enterprise Hub</h1>
       <p>Моя первая корпоративная платформа</p>
       <p>Здесь будут финансы, аналитика и AI</p>
-      
+
       <TransactionForm
-      amount={amount}
-      setAmount={setAmount}
-      category={category}
-      setCategory={setCategory}
-      isValidAmount={isValidAmount}
-      numericAmount={numericAmount}
-      balance={balance}
-      message={message}
-      messageType={messageType}
-      onIncome={handleIncome}
-      onExpense={handleExpense}
+        amount={amount}
+        setAmount={setAmount}
+        category={category}
+        setCategory={setCategory}
+        isValidAmount={isValidAmount}
+        numericAmount={numericAmount}
+        balance={balance}
+        message={message}
+        messageType={messageType}
+        onIncome={handleIncome}
+        onExpense={handleExpense}
       />
 
       <div className="cards-grid">
