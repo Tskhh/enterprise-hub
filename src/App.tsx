@@ -1,9 +1,7 @@
+import { useFinancialAnalytics } from "./hooks/useFinancialAnalytics";
+
+
 import {
-  calculateTotalIncome,
-  calculateTotalExpense,
-  calculateNetCashFlow,
-  calculateExpensePercentage,
-  getFinancialStatus,
   filterTransaction,
 } from "./utils/finance";
 
@@ -44,23 +42,15 @@ function App() {
   const numericAmount = Number(amount);
 
 
-    
+    const {
+      totalIncome,
+    totalExpense,
+    netCashFlow,
+    expensePercentage,
+    financialStatus,
+    } = useFinancialAnalytics(transactions);
 
-  const totalIncome = calculateTotalIncome(transactions);
-
-  const totalExpense = calculateTotalExpense(transactions);
-
-  const netCashFlow = calculateNetCashFlow(
-    totalIncome,
-    totalExpense
-  );
-
-  const expensePercentage = calculateExpensePercentage(
-    totalIncome,
-    totalExpense
-  );
-
-  const financialStatus = getFinancialStatus(netCashFlow);
+ 
 
   function handleIncome() {
     if (!deposit(numericAmount, category))  {
