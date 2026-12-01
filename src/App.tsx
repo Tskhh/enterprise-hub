@@ -5,18 +5,14 @@ import {
   calculateExpensePercentage,
   getFinancialStatus,
   filterTransaction,
-  canWithdraw,
-  canDeposit,
 } from "./utils/finance";
 
-import { useLocalStorage } from "./hooks/useLocalStorage";
+import { useFinance } from "./hooks/useFinance";
 import TransactionHistory from "./components/TransactionHistory";
-import { parseTransactions, parseBalance } from "./utils/validation";
 import FinancialAnalytics from "./components/FinancialAnalytics";
 import TransactionForm from "./components/TransactionForm";
 
 import type {
-  Transaction,
   TransactionCategory,
   TransactionFilter,
 } from "./types/transaction";
@@ -28,18 +24,12 @@ import BalanceCard from "./components/BalanceCard";
 function App() {
   const [category, setCategory] = useState<TransactionCategory>("other");
   const [filter, setFilter] = useState<TransactionFilter>("all");
-  const [balance, setBalance] = useLocalStorage<number>(
-    "balance",
-    125000,
-    parseBalance,
-    String,
-  );
-  const [transactions, setTransactions] = useLocalStorage<Transaction[]>(
-    "transactions",
-    [],
-    parseTransactions,
-    JSON.stringify,
-  );
+  const {
+    balance,
+    transactions,
+    deposit,
+    withdraw,
+  } = useFinance();
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("success");
@@ -73,42 +63,19 @@ function App() {
   const financialStatus = getFinancialStatus(netCashFlow);
 
   function handleIncome() {
-    if (!canDeposit(numericAmount, balance)) return;
-
-    setBalance((prevBalance) => prevBalance + numericAmount);
-
-    const id = crypto.randomUUID();
-
-    setTransactions((prevTransactions) => [
-      {
-        id,
-        type: "income",
-        amount: numericAmount,
-        category,
-      },
-      ...prevTransactions,
-    ]);
+    if (!deposit(numericAmount, category))  {
+      return
+    };
 
     setMessage(`Баланс успешно пополнен на ${amount} ₽`);
     setMessageType("success");
   }
 
   function handleExpense() {
-    if (!canWithdraw(numericAmount, balance)) return;
-    setBalance((prevBalance) => prevBalance - numericAmount);
-
-    const id = crypto.randomUUID();
-
-    setTransactions((prevTransactions) => [
-      {
-        id,
-        type: "expense",
-        amount: numericAmount,
-        category,
-      },
-      ...prevTransactions,
-    ]);
-
+    if (!withdraw(numericAmount, category)) {
+      return
+    } 
+    
     setMessage(`С баланса списано ${amount} ₽`);
     setMessageType("expense");
   }
