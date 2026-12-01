@@ -1,3 +1,14 @@
+import {
+  calculateTotalIncome,
+  calculateTotalExpense,
+  calculateNetCashFlow,
+  calculateExpensePercentage,
+  getFinancialStatus,
+  filterTransaction,
+  canWithdraw,
+  canDeposit,
+} from "./utils/finance";
+
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import TransactionHistory from "./components/TransactionHistory";
 import { parseTransactions, parseBalance } from "./utils/validation";
@@ -23,55 +34,46 @@ function App() {
     parseBalance,
     String,
   );
-  const [transactions, setTransactions] = useLocalStorage<Transaction[]>( 
+  const [transactions, setTransactions] = useLocalStorage<Transaction[]>(
     "transactions",
     [],
     parseTransactions,
-    JSON.stringify
+    JSON.stringify,
   );
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("success");
 
+  const filteredTransactions = filterTransaction(
+    transactions,
+    filter
+  );
 
-const filteredTransactions = transactions.filter((transaction) => {
-  if (filter === "all") {
-    return true;
-  }
-
-  return transaction.type === filter;
-});
+   
 
   const numericAmount = Number(amount);
 
-  const isValidAmount =
-    amount.trim() !== "" &&
-    Number.isFinite(numericAmount) &&
-    numericAmount > 0 &&
-    Number.isSafeInteger(numericAmount);
 
-  const totalIncome = transactions
-    .filter((transaction) => transaction.type === "income")
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+    
 
-  const totalExpense = transactions
-    .filter((transaction) => transaction.type === "expense")
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+  const totalIncome = calculateTotalIncome(transactions);
 
-  const netCashFlow = totalIncome - totalExpense;
+  const totalExpense = calculateTotalExpense(transactions);
 
-  const expensePercentage =
-    totalIncome > 0 ? Math.round((totalExpense / totalIncome) * 100) : 0;
+  const netCashFlow = calculateNetCashFlow(
+    totalIncome,
+    totalExpense
+  );
 
-  const financialStatus =
-    netCashFlow > 0
-      ? "Доходы превышают расходы"
-      : netCashFlow < 0
-        ? "Расходы превышают доходы"
-        : "Доходы равны расходам";
+  const expensePercentage = calculateExpensePercentage(
+    totalIncome,
+    totalExpense
+  );
+
+  const financialStatus = getFinancialStatus(netCashFlow);
 
   function handleIncome() {
-    if (!isValidAmount) return;
+    if (!canDeposit(numericAmount, balance)) return;
 
     setBalance((prevBalance) => prevBalance + numericAmount);
 
@@ -92,7 +94,7 @@ const filteredTransactions = transactions.filter((transaction) => {
   }
 
   function handleExpense() {
-    if (!isValidAmount || numericAmount > balance) return;
+    if (!canWithdraw(numericAmount, balance)) return;
     setBalance((prevBalance) => prevBalance - numericAmount);
 
     const id = crypto.randomUUID();
@@ -130,7 +132,7 @@ const filteredTransactions = transactions.filter((transaction) => {
         setAmount={setAmount}
         category={category}
         setCategory={setCategory}
-        isValidAmount={isValidAmount}
+        
         numericAmount={numericAmount}
         balance={balance}
         message={message}
