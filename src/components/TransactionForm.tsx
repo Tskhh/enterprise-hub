@@ -1,3 +1,5 @@
+import { canWithdraw, canDeposit } from "../utils/finance"
+
 import type { TransactionCategory } from "../types/transaction";
 
 type TransactionFormProps = {
@@ -5,7 +7,7 @@ type TransactionFormProps = {
     setAmount: (amount: string) => void;
     category: TransactionCategory;
     setCategory: (category: TransactionCategory) => void;
-    isValidAmount: boolean;
+    
     numericAmount: number;
     balance: number;
     message: string;
@@ -20,7 +22,6 @@ function TransactionForm({
   setAmount,
   category,
   setCategory,
-  isValidAmount,
   numericAmount,
   balance,
   message,
@@ -62,7 +63,7 @@ function TransactionForm({
 
       <button
         className="btn btn-primary"
-        disabled={!isValidAmount}
+        disabled={!canDeposit(numericAmount, balance)}
         onClick={onIncome}
       >
         Пополнить баланс
@@ -72,7 +73,7 @@ function TransactionForm({
 
       <button
         className="btn btn-secondary"
-        disabled={!isValidAmount || numericAmount > balance}
+        disabled={!canWithdraw(numericAmount, balance)}
         onClick={onExpense}
       >
         Списать
