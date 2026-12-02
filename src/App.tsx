@@ -52,18 +52,22 @@ function App() {
 
  
 
-  function handleIncome() {
-    if (!deposit(numericAmount, category))  {
-      return
+  async function handleIncome() {
+    if (!(await deposit(numericAmount, category)))  {
+      setMessage("Не удалось пополнить баланс");
+      setMessageType("expense");
+      return;
     };
 
     setMessage(`Баланс успешно пополнен на ${amount} ₽`);
     setMessageType("success");
   }
 
-  function handleExpense() {
-    if (!withdraw(numericAmount, category)) {
-      return
+ async function handleExpense() {
+    if (!(await withdraw(numericAmount, category))) {
+      setMessage("Не удалось списать средства");
+      setMessageType("expense")
+      return;
     } 
     
     setMessage(`С баланса списано ${amount} ₽`);
