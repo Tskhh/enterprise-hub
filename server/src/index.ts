@@ -3,7 +3,7 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { log, timeStamp } from "node:console";
-import { randomUUID } from "node:crypto";
+
 
 dotenv.config();
 
@@ -38,7 +38,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-app.set("/api/balance", (req, res) => {
+app.get("/api/balance", (req, res) => {
   res.json({ balance });
 });
 
@@ -102,3 +102,5 @@ app.post("/api/withdraw", (req, res) => {
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
 });
+
+

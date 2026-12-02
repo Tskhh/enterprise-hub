@@ -1,76 +1,82 @@
-import { canDeposit, canWithdraw } from "../utils/finance";
-
-
-import { useLocalStorage } from "./useLocalStorage";
+import { useEffect, useState } from "react";
 
 import type { Transaction, TransactionCategory } from "../types/transaction";
 
-import { parseBalance, parseTransactions } from "../utils/validation";
+import * as financeApi from "../api/financeApi";
 
 export function useFinance() {
-  const [balance, setBalance] = useLocalStorage<number>(
-    "balance",
-    125000,
-    parseBalance,
-    String,
-  );
+  const [balance, setBalance] = useState(0);
 
-  const [transactions, setTransactions] = useLocalStorage<Transaction[]>(
-    "transactions",
-    [],
-    parseTransactions,
-    JSON.stringify,
-  );
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
 
-  function deposit(amount: number, category: TransactionCategory): boolean {
-    if (!canDeposit(amount, balance)) {
-      return false;
+  const [loading, setLoading] = useState(true);
+
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadFinance() {
+      try {
+        const [balanceData, transactionsData] = await Promise.all([
+          financeApi.getBalance(),
+          financeApi.getTransactions(),
+        ]);
+
+        setBalance(balanceData.balance);
+        setTransactions(transactionsData);
+      } catch {
+        setError("Не удалось загрузить данные");
+      } finally {
+        setLoading(false);
+      }
     }
 
-    const id = crypto.randomUUID();
+    loadFinance();
+  }, []);
 
-    setBalance((prevBalance) => prevBalance + amount);
+  async function deposit(
+    amount: number,
+    category: TransactionCategory,
+  ): Promise<boolean> {
+    try {
+      setError("");
 
-    setTransactions((prevTransactions) => [
-      {
-        id,
-        type: "income",
-        amount,
-        category,
-      },
-      ...prevTransactions,
-    ]);
+      const data = await financeApi.deposit(amount, category);
 
-    return true;
+      setBalance(data.balance);
+      setTransactions(data.transactions);
+
+      return true;
+    } catch {
+      setError("Не удалось пополнить баланс");
+      return false;
+    }
   }
 
-  function withdraw(amount: number, category: TransactionCategory): boolean {
-    if (!canWithdraw(amount, balance)) {
+  async function withdraw(
+    amount: number,
+    category: TransactionCategory,
+  ): Promise<boolean> {
+    try {
+      setError("");
+
+      const data = await financeApi.withdraw(amount, category);
+
+      setBalance(data.balance);
+      setTransactions(data.transactions);
+
+      return true;
+    } catch {
+      setError("Не удалось списать средства");
       return false;
     }
-    const id = crypto.randomUUID();
-
-    setBalance((prevBalance) => prevBalance - amount);
-
-    setTransactions((prevTransactions) => [
-      {
-        id,
-        type: "expense",
-        amount,
-        category,
-      },
-      ...prevTransactions,
-    ]);
-
-    return true;
   }
 
   return {
     balance,
-    setBalance,
     transactions,
-    setTransactions,
     deposit,
     withdraw,
+    loading,
+    error,
   };
 }
