@@ -8,5 +8,5 @@ export const pool = new Pool({
     port: 5432,
     user: "postgres",
     password: process.env.DB_PASSWORD,
-    database: "enterpricse_hub",
+    database: "enterprise_hub",
 });
