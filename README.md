@@ -1,75 +1,108 @@
-# React + TypeScript + Vite
+# Enterprise Hub
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Fullstack financial management application built with
+React, TypeScript, Node.js, Express and PostgreSQL.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Balance management
+- Income and expense tracking
+- Transaction categories
+- Transaction history and filtering
+- Financial analytics
+- Input validation
+- REST API
+- PostgreSQL database integration
+- Unit testing
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Frontend
 
-## Expanding the ESLint configuration
+- React
+- TypeScript
+- Vite
+- CSS
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+### Backend
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- Node.js
+- Express
+- TypeScript
+- PostgreSQL
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### Development Tools
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- Git
+- GitHub
+- Vitest
+- npm
 
+## Getting Started
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Tskhh/enterprise-hub.git
+cd enterprise-hub
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Start the frontend:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm run dev
 ```
+
+Install backend dependencies:
+
+```bash
+cd server
+npm install
+```
+
+Configure PostgreSQL and create the enterprise_hub database.
+Create a server/.env file with DB_PASSWORD set to your
+PostgreSQL password.
+
+Initialize the required database tables before starting
+the backend.
+
+Start the backend:
+
+```bash
+npm run dev
+```
+
+## Testing
+
+Run from the project root:
+
+```bash
+npm test
+```
+
+## Build
+
+Frontend:
+
+```bash
+npm run build
+```
+
+Backend:
+
+```bash
+cd server
+npm run build
+```
+
+## Project Status
+
+Version 1.0.0
+
+Educational fullstack portfolio project.
+
+## Author
+
+GitHub: https://github.com/Tskhh
